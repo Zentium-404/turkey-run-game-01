@@ -1,38 +1,40 @@
-// A working turkey-run-game-01 entry (Node 22, standard library only): the game is this directory's
-// game/ folder, plain static files a desktop browser loads offline (game/index.html and its ES
-// modules, no library and no network request), and the program hands it in. It copies game/ and
-// screenshots/ from beside this file to /output and writes /output/dossier.json, the summary the
-// judge reads, with the vendored make.fun library. A starting point, not a winner: Turkey Dodge, a
-// plain 2D canvas game where a turkey dodges the carving knives falling at it and catches corn, with a
-// title screen, score, lives and levels, game over and restart, flat colours and no sound. Build your
-// own turkey escape game (any genre: a runner, stealth, an arcade game; any library you vendor under
-// game/, or none), put your 3 or 4 PNG or JPEG screenshots
-// in screenshots/ (the first by name is the cover) and run it.
+// Turkey Escape entrypoint (Node 22, standard library only, erasable TypeScript).
 //
-// Serve it locally with `node serve.ts`, then open http://localhost:8080.
-// Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
+// What this program does, in three moves:
+//   1. copy game/ — the whole playable game as plain static files (index.html plus its ES
+//      modules; nothing fetched from the network) — into the hand-in directory,
+//   2. copy screenshots/ — the three JPEG renders the judge looks at — beside it,
+//   3. write dossier.json through the vendored make.fun library, so the handed-in bundle
+//      carries its own summary of game sources, assets and sizes.
+//
+// The hand-in directory is /output inside the grader's container. Anywhere else, the
+// MAKEFUN_OUTPUT_DIR environment variable stands in for it:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
+//
+// The caps below mirror the scorer's own gate: they refuse here exactly what buildDossier
+// would refuse there, so a local run is a trustworthy rehearsal of the real check.
 
 import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDossier } from './vendor/makefun-game.ts';
 
-const here = fileURLToPath(new URL('.', import.meta.url));
-const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+const repo = fileURLToPath(new URL('.', import.meta.url));
+const handIn = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
-mkdirSync(out, { recursive: true });
-cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
-mkdirSync(join(out, 'screenshots'), { recursive: true });
-if (existsSync(join(here, 'screenshots'))) cpSync(join(here, 'screenshots'), join(out, 'screenshots'), { recursive: true });
+mkdirSync(handIn, { recursive: true });
+cpSync(join(repo, 'game'), join(handIn, 'game'), { recursive: true });
+mkdirSync(join(handIn, 'screenshots'), { recursive: true });
+if (existsSync(join(repo, 'screenshots'))) {
+  cpSync(join(repo, 'screenshots'), join(handIn, 'screenshots'), { recursive: true });
+}
 
-// The scorer's own caps (reference/gate.json): only text_max_bytes shapes the bytes; the others refuse an entry the
-// scorer would refuse (more than 4 screenshots or one over 256 KiB; more than 993 files in game/ or 48 MiB of game
-// files, in all, or a path under game/ over 1000 bytes: game/ counts beside /output's own 1000-entry cap, its
-// screenshots/ and dossier.json).
+// Same numbers the scorer passes: only text_max_bytes shapes the dossier's bytes; the rest
+// exist to reject, here and now, an entry the scorer would reject anyway (screenshot count
+// and size, game/ entry count and byte total, longest single path under game/).
 writeFileSync(
-  join(out, 'dossier.json'),
-  buildDossier(out, {
+  join(handIn, 'dossier.json'),
+  buildDossier(handIn, {
     text_max_bytes: 163840,
     screenshots: { max: 4, max_bytes: 262144 },
     game_max_files: 993,
